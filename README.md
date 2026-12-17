@@ -1,12 +1,33 @@
-## Process Architecture:
+# Loan data quality and analytics on AWS
 
-![Alt text](./architecture_diagram.svg)
+A Python pipeline that prepares loan data for analysis. AWS Step Functions coordinates five Glue jobs, from loading metadata to calculating approval rates and regional trends.
 
-## Tools Selection and Use
-* AWS Lambda: Employed for processing data as it arrives in S3, handling functions such as data validation, transformation and quality checks.
-* AWS S3: Used for storing raw data files. S3 was chosen for its scalability, cost-effectiveness and integration with other AWS services, making it easy to store, retrieve and manage large datasets.
-* AWS Step functions: Step Functions will orchestrate and manage our ETL pipeline, controlling the sequence of tasks, from data validation to transformation and loading.
-* AWS RDS: Used to store cleaned and transformed data in a relational database format that supports multidimensional analysis.
-* AWS Glue: Provides a serverless framework to run our metada loading, data profiling, dq checks, cleaning, and transformations 
-* Great Expectations: Used for enhanced data validation and quality checks beyond the capabilities of AWS Glue. We chose this tool for its flexibility in defining custom rules and generating detailed reports on data quality, which is crucial for maintaining high standards in data accuracy.
-* Tableau: Selected for developing interactive dashboards to visualize key findings. Tableau was chosen over alternatives for its powerful visual analytics capabilities and ease of use in creating dashboards that facilitate exploratory data analysis and storytelling.
+[Architecture diagram](./architecture_diagram.svg) · [State machine](./stateMachineDefinition.json) · [Lambda entry point](./lambda_function.py)
+
+## Follow a dataset through the pipeline
+
+| Step | What happens |
+| --- | --- |
+| 1. [Load metadata](./Glue%20Jobs/LoadMetadataJob.py) | Load the dataset definitions used by the following jobs. |
+| 2. [Profile data](./Glue%20Jobs/DataProfilingJob.py) | Inspect the input data and generate profiling results. |
+| 3. [Check quality](./Glue%20Jobs/DataQualityChecksJob.py) | Retrieve validation rules from RDS, run Great Expectations against the data and write results to S3. |
+| 4. [Clean records](./Glue%20Jobs/DataCleaningJob.py) | Prepare records for downstream transformations. |
+| 5. [Build analytical tables](./Glue%20Jobs/DataTransformationsJob.py) | Calculate approval rates, loan purpose trends and regional metrics. |
+
+The [Step Functions definition](./stateMachineDefinition.json) shows how job failures reach the failure state. The [validation job](./Glue%20Jobs/DataQualityChecksJob.py) is the place to start if you want to see how a dataset gets its rules.
+
+## Architecture
+
+![Loan data pipeline with S3, Lambda, Step Functions and AWS Glue](./architecture_diagram.svg)
+
+## Tools and responsibilities
+
+- **S3** stores source files and validation reports.
+- **Lambda** starts the workflow and handles notifications through SNS.
+- **Step Functions** runs the Glue jobs in order and handles errors.
+- **AWS Glue** runs the Python jobs for profiling, validation, cleaning and transformation.
+- **Great Expectations** evaluates the dataset against its validation rules.
+- **RDS** stores metadata and supports relational analysis.
+- **Tableau** is the visualization layer in the architecture.
+
+[More data engineering projects](https://sagardas.info/projects/)
